@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBS Summer 2026 Electives</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --accent: #0052cc;
+    --accent-light: #e8f0fe;
+    --star-on: #f5a623;
+    --star-off: #c0c4cc;
+    --text: #172b4d;
+    --text-muted: #6b778c;
+    --border: #dfe1e6;
+    --white: #ffffff;
+    --tag-bg: #ebecf0;
+    --tag-text: #42526e;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    --sidebar-bg: #1a1a2e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  header { background: var(--sidebar-bg); color: white; padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header span { font-size: 12px; color: #aab4cc; }
+
+  .tabs { display: flex; background: var(--white); border-bottom: 2px solid var(--border); padding: 0 24px; flex-shrink: 0; }
+  .tab-btn { padding: 12px 20px; font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; border: none; background: none; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.15s; display: flex; align-items: center; gap: 8px; }
+  .tab-btn:hover { color: var(--accent); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-badge { background: var(--accent); color: white; font-size: 11px; font-weight: 600; border-radius: 10px; padding: 1px 7px; min-width: 20px; text-align: center; }
+  .tab-badge.hidden { display: none; }
+
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  .sidebar { width: 340px; flex-shrink: 0; background: var(--white); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .sidebar-toolbar { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .search-box { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; outline: none; transition: border-color 0.15s; }
+  .search-box:focus { border-color: var(--accent); }
+  .filter-row { display: flex; gap: 6px; }
+  .filter-select { flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; color: var(--text); background: white; outline: none; cursor: pointer; }
+  .course-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+
+  .course-item { display: flex; align-items: flex-start; padding: 12px 16px; cursor: pointer; border-left: 3px solid transparent; transition: all 0.12s; gap: 10px; border-bottom: 1px solid #f0f0f0; }
+  .course-item:hover { background: var(--accent-light); border-left-color: var(--accent); }
+  .course-item.active { background: var(--accent-light); border-left-color: var(--accent); }
+  .course-item-info { flex: 1; min-width: 0; }
+  .course-item-code { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+  .course-item-name { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.3; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .course-item-meta { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .multi-section-badge { font-size: 10px; background: #e3f2fd; color: #0052cc; border-radius: 8px; padding: 1px 6px; font-weight: 600; margin-left: 4px; }
+  .new-badge { font-size: 10px; background: #e3fcef; color: #006644; border-radius: 8px; padding: 1px 6px; font-weight: 700; margin-left: 4px; }
+
+  .star-btn { background: none; border: none; cursor: pointer; font-size: 18px; color: var(--star-off); transition: color 0.15s, transform 0.1s; padding: 2px; line-height: 1; flex-shrink: 0; }
+  .star-btn:hover { transform: scale(1.2); }
+  .star-btn.starred { color: var(--star-on); }
+
+  .detail-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .detail-empty { flex: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: var(--text-muted); }
+  .detail-empty svg { opacity: 0.3; }
+  .detail-empty p { font-size: 15px; }
+  .detail-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+  .detail-content.visible { display: flex; }
+
+  .detail-header { padding: 18px 24px 14px; background: var(--white); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .detail-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+  .detail-code { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .detail-name { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.25; }
+  .detail-star-btn { background: none; border: none; cursor: pointer; font-size: 28px; color: var(--star-off); transition: color 0.15s, transform 0.1s; flex-shrink: 0; margin-top: -2px; }
+  .detail-star-btn:hover { transform: scale(1.15); }
+  .detail-star-btn.starred { color: var(--star-on); }
+  .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; background: var(--tag-bg); color: var(--tag-text); font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 12px; }
+  .tag.accent { background: var(--accent-light); color: var(--accent); }
+  .tag.green { background: #e3fcef; color: #006644; }
+  .tag.new { background: #e3fcef; color: #006644; font-weight: 700; }
+
+  .detail-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 14px 24px; background: var(--white); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .info-cell label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); display: block; margin-bottom: 3px; }
+  .info-cell span { font-size: 13px; font-weight: 500; color: var(--text); }
+
+  .section-picker { padding: 10px 24px; background: #fafbfc; border-bottom: 1px solid var(--border); flex-shrink: 0; display: none; }
+  .section-picker.visible { display: block; }
+  .section-picker label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); display: block; margin-bottom: 6px; }
+  .section-options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .section-opt-btn { padding: 5px 12px; font-size: 12px; border: 1.5px solid var(--border); border-radius: 20px; background: white; cursor: pointer; color: var(--text); font-weight: 500; transition: all 0.12s; }
+  .section-opt-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .section-opt-btn.active { border-color: var(--accent); background: var(--accent); color: white; }
+
+  /* Class schedule strip */
+  .class-schedule-strip { padding: 10px 24px; background: #f0f3ff; border-bottom: 1px solid #c7d2fe; flex-shrink: 0; display: none; }
+  .class-schedule-strip.visible { display: block; }
+  .class-schedule-strip label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #3730a3; display: block; margin-bottom: 6px; }
+  .class-session-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .class-session-chip { font-size: 11px; padding: 3px 9px; background: #1a1a2e; color: #c7d2fe; border-radius: 6px; font-weight: 500; }
+
+  /* Notes strip */
+  .notes-strip { padding: 8px 24px; background: #fffae6; border-bottom: 1px solid #ffe380; flex-shrink: 0; display: none; font-size: 12px; color: #513c00; line-height: 1.5; }
+  .notes-strip.visible { display: block; }
+
+  .pdf-section { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 14px 24px; gap: 10px; }
+  .pdf-toolbar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+  .pdf-toolbar h3 { font-size: 13px; font-weight: 600; color: var(--text-muted); flex: 1; min-width: 100px; }
+  .open-pdf-btn { padding: 6px 14px; font-size: 12px; background: var(--accent); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: background 0.12s; }
+  .open-pdf-btn:hover { background: #0043a8; }
+  .open-pdf-btn.docx { background: #2b579a; }
+  .open-pdf-btn.docx:hover { background: #1e3f6e; }
+  .open-pdf-btn.catalog-link { background: #5e6ad2; }
+  .open-pdf-btn.catalog-link:hover { background: #4952b3; }
+  .no-syl { background: #6b778c; }
+  .no-syl:hover { background: #5a6676; }
+  .pdf-placeholder { width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: #ccc; font-size: 14px; background: #525659; border-radius: 8px; min-height: 200px; text-align: center; }
+  .pdf-placeholder .icon { font-size: 48px; }
+  .pdf-spinner { width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .syl-iframe { flex: 1; border: none; border-radius: 8px; width: 100%; min-height: 400px; background: #525659; display: none; }
+  /* Schedule credits counter */
+  .sched-credits-bar { display: flex; gap: 16px; padding: 8px 24px; background: #f0f3ff; border-bottom: 1px solid #c7d2fe; flex-shrink: 0; font-size: 12px; color: #3730a3; flex-wrap: wrap; }
+  .sched-credits-item { font-weight: 600; }
+  .sched-credits-item span { font-weight: 400; color: #6366f1; margin-left: 4px; }
+
+  /* Schedule Builder — Calendar View */
+  .schedule-panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+  .schedule-panel.visible { display: flex; }
+  .sched-top-bar { padding: 14px 24px 12px; background: var(--white); border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+  .sched-top-bar h2 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .sched-top-bar p { font-size: 12px; color: var(--text-muted); }
+  .clear-sched-btn { padding: 6px 14px; font-size: 12px; background: white; color: #de350b; border: 1.5px solid #ffbdad; border-radius: 6px; cursor: pointer; font-weight: 500; white-space: nowrap; transition: all 0.12s; flex-shrink: 0; }
+  .clear-sched-btn:hover { background: #ffebe6; border-color: #de350b; }
+  .sched-layout { display: flex; flex: 1; overflow: hidden; }
+  /* Course picker panel */
+  .course-picker { width: 256px; flex-shrink: 0; background: var(--white); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .picker-toolbar { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .picker-toolbar h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 6px; }
+  .picker-items { flex: 1; overflow-y: auto; padding: 4px 0; }
+  .picker-item { padding: 8px 10px; cursor: pointer; border-left: 3px solid transparent; border-bottom: 1px solid #f0f0f0; transition: all 0.12s; display: flex; align-items: center; gap: 6px; }
+  .picker-item:hover { background: var(--accent-light); border-left-color: var(--accent); }
+  .picker-item.in-sched { border-left-color: #36b37e; background: #f0faf6; }
+  .picker-check { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; }
+  .picker-item.in-sched .picker-check { background: #36b37e; border-color: #36b37e; color: white; }
+  .picker-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .picker-info { flex: 1; min-width: 0; }
+  .picker-code { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
+  .picker-item.in-sched .picker-code { color: #006644; }
+  .picker-name { font-size: 12px; font-weight: 500; color: var(--text); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .picker-meta { font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .picker-group-hdr { padding: 8px 10px 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); background: #f8f9fa; border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); }
+  .picker-group-hdr:first-child { border-top: none; }
+  /* Calendar area */
+  .cal-area { flex: 1; overflow: auto; background: var(--bg); }
+  .cal-area-inner { padding: 16px 20px; min-width: 520px; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; align-items: center; min-height: 26px; }
+  .cal-legend-item { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; border: 1.5px solid; }
+  .cal-legend-x { cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; margin-left: 2px; opacity: 0.6; transition: opacity 0.1s; }
+  .cal-legend-x:hover { opacity: 1; }
+  .cal-legend-empty { font-size: 12px; color: var(--text-muted); font-style: italic; }
+  .cal-months-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .cal-month { background: var(--white); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+  .cal-month-title { padding: 10px 14px; font-size: 14px; font-weight: 700; background: var(--sidebar-bg); color: white; }
+  .cal-day-names { display: grid; grid-template-columns: repeat(7, 1fr); background: #f8f9fa; border-bottom: 1px solid var(--border); }
+  .cal-day-name { padding: 5px 4px; text-align: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--text-muted); }
+  .cal-day-name.we { color: var(--accent); }
+  .cal-grid-cells { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-cell { border-right: 1px solid #eef0f3; border-bottom: 1px solid #eef0f3; min-height: 70px; padding: 4px 3px; min-width: 0; overflow: hidden; }
+  .cal-cell:nth-child(7n) { border-right: none; }
+  .cal-cell.empty { background: #f9fafb; }
+  .cal-cell.today { background: #f0f7ff; }
+  .cal-date-num { font-size: 11px; font-weight: 600; color: var(--text-muted); line-height: 1; margin-bottom: 3px; display: inline-block; }
+  .cal-cell.today .cal-date-num { background: var(--accent); color: white; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+  .cal-chips { display: flex; flex-direction: column; gap: 2px; }
+  .cal-chip { border-radius: 3px; padding: 2px 3px; font-size: 9.5px; line-height: 1.25; cursor: pointer; border-left: 3px solid; overflow: hidden; transition: filter 0.1s; }
+  .cal-chip:hover { filter: brightness(0.92); }
+  .cal-chip-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-chip-time { font-size: 8.5px; opacity: 0.75; }
+  .cal-more { font-size: 9px; color: var(--text-muted); padding: 1px 3px; }
+  .sec-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
+  .sec-modal { background: white; border-radius: 12px; padding: 20px 24px; max-width: 380px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+  .sec-modal h3 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .sec-modal p { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+  .sec-modal-opts { display: flex; flex-direction: column; gap: 7px; }
+  .sec-modal-opt { padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; text-align: left; background: white; font-size: 12px; color: var(--text); font-weight: 500; transition: all 0.12s; width: 100%; }
+  .sec-modal-opt:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+  .sec-modal-cancel { margin-top: 10px; width: 100%; padding: 8px; border: none; background: none; color: var(--text-muted); cursor: pointer; font-size: 12px; }
+  .sec-modal-cancel:hover { color: var(--text); }
+
+  .back-btn { display: none; align-items: center; gap: 6px; background: none; border: none; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 10px; }
+  .back-btn svg { flex-shrink: 0; }
+
+  @media (max-width: 768px) {
+    .sched-layout { flex-direction: column; }
+    .course-picker { width: 100%; height: 160px; flex-shrink: 0; border-right: none; border-bottom: 1px solid var(--border); }
+    .picker-items { display: flex; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 4px 6px; }
+    .picker-item { min-width: 180px; border-left: none; border-bottom: none; border-right: 1px solid #f0f0f0; }
+    .cal-area-inner { min-width: unset; }
+    header h1 { font-size: 14px; }
+    .tab-btn { padding: 10px 14px; font-size: 13px; }
+    .main { position: relative; }
+    .sidebar { width: 100%; border-right: none; position: absolute; inset: 0; z-index: 2; transition: transform 0.25s ease; }
+    .sidebar.mobile-hidden { transform: translateX(-100%); pointer-events: none; }
+    .detail-panel { position: absolute; inset: 0; z-index: 1; overflow-y: auto; }
+    .detail-panel.mobile-visible { z-index: 3; }
+    .detail-content { overflow: visible; height: auto; }
+    .detail-content.visible { display: block; }
+    .detail-header { padding: 14px 16px 12px; }
+    .detail-name { font-size: 16px; }
+    .back-btn { display: flex; }
+    .detail-info-grid { padding: 12px 16px; grid-template-columns: 1fr 1fr; }
+    .section-picker { padding: 10px 16px; }
+    .pdf-section { flex: none; padding: 12px 16px; height: auto; }
+    .syl-iframe { min-height: 60vh; flex: none; }
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: #c0c4cc; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 CBS Summer 2026 Electives</h1>
+  <span id="course-count"></span>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('all')">All Courses</button>
+  <button class="tab-btn" onclick="switchTab('schedule')" id="schedule-tab-btn">
+    📅 Schedule Builder <span class="tab-badge hidden" id="schedule-badge">0</span>
+  </button>
+</div>
+
+<div class="main">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-toolbar">
+      <input class="search-box" type="text" placeholder="Search courses or professors..." id="search-input" oninput="filterCourses()">
+      <div class="filter-row">
+        <select class="filter-select" id="division-filter" onchange="filterCourses()"><option value="">All Divisions</option></select>
+        <select class="filter-select" id="degree-filter" onchange="filterCourses()"><option value="">All Degrees</option></select>
+      </div>
+    </div>
+    <div class="course-list" id="course-list"></div>
+  </div>
+
+  <div class="detail-panel" id="all-tab">
+    <div class="detail-empty" id="detail-empty">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+      </svg>
+      <p>Select a course to view its syllabus</p>
+    </div>
+    <div class="detail-content" id="detail-content">
+      <div class="detail-header">
+        <button class="back-btn" onclick="showSidebar()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          All Courses
+        </button>
+        <div class="detail-header-top">
+          <div><div class="detail-code" id="d-code"></div><div class="detail-name" id="d-name"></div></div>
+          <button class="detail-star-btn" id="detail-star" onclick="toggleStarDetail()">☆</button>
+        </div>
+        <div class="detail-tags" id="d-tags"></div>
+      </div>
+      <div class="detail-info-grid">
+        <div class="info-cell"><label>Professor(s)</label><span id="d-prof"></span></div>
+        <div class="info-cell"><label>Credits</label><span id="d-credits"></span></div>
+        <div class="info-cell" id="d-center-cell" style="display:none"><label>Center / Program</label><span id="d-center"></span></div>
+      </div>
+      <div class="section-picker" id="section-picker">
+        <label>Available Sections — click to switch</label>
+        <div class="section-options" id="section-options"></div>
+      </div>
+      <div class="detail-info-grid" id="section-info-grid" style="background:#fafbfc;">
+        <div class="info-cell"><label>Format</label><span id="d-term"></span></div>
+        <div class="info-cell"><label>Dates</label><span id="d-dates"></span></div>
+        <div class="info-cell"><label>Section</label><span id="d-section"></span></div>
+        <div class="info-cell" id="d-menu-cell" style="display:none"><label>Menu / Slot</label><span id="d-menu"></span></div>
+      </div>
+      <div class="class-schedule-strip" id="class-schedule-strip">
+        <label id="class-schedule-label">Class Schedule</label>
+        <div class="class-session-list" id="class-session-list"></div>
+      </div>
+      <div class="notes-strip" id="notes-strip"><strong>📌 Note: </strong><span id="notes-text"></span></div>
+      <div class="pdf-section">
+        <div class="pdf-toolbar">
+          <h3 id="pdf-label">📄 Syllabus</h3>
+          <a id="catalog-link-btn" class="open-pdf-btn catalog-link" href="#" target="_blank" style="display:none">📚 Course Catalog</a>
+          <a id="open-pdf-link" class="open-pdf-btn" href="#" target="_blank">↗ Open PDF</a>
+        </div>
+        <div id="pdf-placeholder" class="pdf-placeholder"><div class="icon">📄</div><span>Select a course to view its syllabus</span></div>
+        <iframe id="syl-iframe" class="syl-iframe" title="Syllabus"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="schedule-panel" id="schedule-tab">
+    <div class="sched-top-bar">
+      <div>
+        <h2>📅 Schedule Builder</h2>
+        <p>Click any course to add it to your schedule. Pick a section if prompted. Conflicts are detected and flagged automatically.</p>
+      </div>
+      <button class="clear-sched-btn" onclick="clearSchedule()">Clear Schedule</button>
+    </div>
+    <div class="sched-credits-bar" id="sched-credits-bar" style="display:none">
+      <div class="sched-credits-item">Courses scheduled:<span id="cr-count">0</span></div>
+      <div class="sched-credits-item">Total credits:<span id="cr-total">0</span></div>
+      <div class="sched-credits-item">EMBA credits:<span id="cr-emba">0</span></div>
+      <div class="sched-credits-item">MBA credits:<span id="cr-mba">0</span></div>
+    </div>
+    <div class="sched-layout">
+      <div class="course-picker">
+        <div class="picker-toolbar">
+          <h3>All Courses</h3>
+          <input class="search-box" type="text" id="picker-search" placeholder="Search..." oninput="filterPicker()">
+        </div>
+        <div class="picker-items" id="picker-items"></div>
+      </div>
+      <div class="cal-area">
+        <div class="cal-area-inner">
+          <div class="cal-legend" id="cal-legend"></div>
+          <div class="cal-months-grid" id="cal-months-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Menu session schedule data ─────────────────────────────────
+const MENU_SCHEDULES = {
+  'A':       {label:'Menu A – Full Term', day:'Fridays', sessions:[{d:'May 8',t:'8:30–11:30 AM'},{d:'May 8',t:'12:30–3:30 PM'},{d:'May 15',t:'3:45–6:45 PM'},{d:'May 29',t:'8:30–11:30 AM'},{d:'May 29',t:'12:30–3:30 PM'},{d:'Jun 12',t:'3:45–6:45 PM'},{d:'Jun 26',t:'8:30–11:30 AM'},{d:'Jun 26',t:'12:30–3:30 PM'},{d:'Jul 10',t:'3:45–6:45 PM'},{d:'Jul 24',t:'8:30–11:30 AM'},{d:'Jul 24',t:'12:30–3:30 PM'},{d:'Aug 7',t:'3:45–6:45 PM'}]},
+  'B':       {label:'Menu B – Full Term', day:'Fridays', sessions:[{d:'May 8',t:'3:45–6:45 PM'},{d:'May 15',t:'8:30–11:30 AM'},{d:'May 15',t:'12:30–3:30 PM'},{d:'May 29',t:'3:45–6:45 PM'},{d:'Jun 12',t:'8:30–11:30 AM'},{d:'Jun 12',t:'12:30–3:30 PM'},{d:'Jun 26',t:'3:45–6:45 PM'},{d:'Jul 10',t:'8:30–11:30 AM'},{d:'Jul 10',t:'12:30–3:30 PM'},{d:'Jul 24',t:'3:45–6:45 PM'},{d:'Aug 7',t:'8:30–11:30 AM'},{d:'Aug 7',t:'12:30–3:30 PM'}]},
+  'B_aterm': {label:'Menu B / A-Term', day:'Fridays', sessions:[{d:'May 8',t:'3:45–6:45 PM'},{d:'May 15',t:'8:30–11:30 AM'},{d:'May 15',t:'12:30–3:30 PM'},{d:'May 29',t:'3:45–6:45 PM'},{d:'Jun 12',t:'8:30–11:30 AM'},{d:'Jun 12',t:'12:30–3:30 PM'}]},
+  'B_bterm': {label:'Menu B / B-Term', day:'Fridays', sessions:[{d:'Jun 26',t:'3:45–6:45 PM'},{d:'Jul 10',t:'8:30–11:30 AM'},{d:'Jul 10',t:'12:30–3:30 PM'},{d:'Jul 24',t:'3:45–6:45 PM'},{d:'Aug 7',t:'8:30–11:30 AM'},{d:'Aug 7',t:'12:30–3:30 PM'}]},
+  'C':       {label:'Menu C – Full Term', day:'Saturdays', sessions:[{d:'May 9',t:'8:30–11:30 AM'},{d:'May 9',t:'12:30–3:30 PM'},{d:'May 16',t:'3:45–6:45 PM'},{d:'May 30',t:'8:30–11:30 AM'},{d:'May 30',t:'12:30–3:30 PM'},{d:'Jun 13',t:'3:45–6:45 PM'},{d:'Jun 27',t:'8:30–11:30 AM'},{d:'Jun 27',t:'12:30–3:30 PM'},{d:'Jul 11',t:'3:45–6:45 PM'},{d:'Jul 25',t:'8:30–11:30 AM'},{d:'Jul 25',t:'12:30–3:30 PM'},{d:'Aug 8',t:'3:45–6:45 PM'}]},
+  'C_aterm': {label:'Menu C / A-Term', day:'Saturdays', sessions:[{d:'May 9',t:'8:30–11:30 AM'},{d:'May 9',t:'12:30–3:30 PM'},{d:'May 16',t:'3:45–6:45 PM'},{d:'May 30',t:'8:30–11:30 AM'},{d:'May 30',t:'12:30–3:30 PM'},{d:'Jun 13',t:'3:45–6:45 PM'}]},
+  'C_bterm': {label:'Menu C / B-Term', day:'Saturdays', sessions:[{d:'Jun 27',t:'8:30–11:30 AM'},{d:'Jun 27',t:'12:30–3:30 PM'},{d:'Jul 11',t:'3:45–6:45 PM'},{d:'Jul 25',t:'8:30–11:30 AM'},{d:'Jul 25',t:'12:30–3:30 PM'},{d:'Aug 8',t:'3:45–6:45 PM'}]},
+  'D':       {label:'Menu D – Full Term', day:'Saturdays', sessions:[{d:'May 9',t:'3:45–6:45 PM'},{d:'May 16',t:'8:30–11:30 AM'},{d:'May 16',t:'12:30–3:30 PM'},{d:'May 30',t:'3:45–6:45 PM'},{d:'Jun 13',t:'8:30–11:30 AM'},{d:'Jun 13',t:'12:30–3:30 PM'},{d:'Jun 27',t:'3:45–6:45 PM'},{d:'Jul 11',t:'8:30–11:30 AM'},{d:'Jul 11',t:'12:30–3:30 PM'},{d:'Jul 25',t:'3:45–6:45 PM'},{d:'Aug 8',t:'8:30–11:30 AM'},{d:'Aug 8',t:'12:30–3:30 PM'}]},
+  'E':       {label:'Menu E – Half Term', day:'Saturdays', sessions:[{d:'Jun 6',t:'8:30–11:30 AM'},{d:'Jun 6',t:'12:30–3:30 PM'},{d:'Jun 20',t:'3:45–6:45 PM'},{d:'Jul 18',t:'8:30–11:30 AM'},{d:'Jul 18',t:'12:30–3:30 PM'},{d:'Aug 1',t:'3:45–6:45 PM'}]},
+  'F':       {label:'Menu F – Half Term', day:'Saturdays', sessions:[{d:'Jun 6',t:'3:45–6:45 PM'},{d:'Jun 20',t:'8:30–11:30 AM'},{d:'Jun 20',t:'12:30–3:30 PM'},{d:'Jul 18',t:'3:45–6:45 PM'},{d:'Aug 1',t:'8:30–11:30 AM'},{d:'Aug 1',t:'12:30–3:30 PM'}]}
+};
+
+const MENU_DISPLAY = {
+  'A':'Menu A','B':'Menu B','B_aterm':'Menu B / A-Term','B_bterm':'Menu B / B-Term',
+  'C':'Menu C','C_aterm':'Menu C / A-Term','C_bterm':'Menu C / B-Term',
+  'D':'Menu D','E':'Menu E','F':'Menu F',
+  'weeknight':'Weeknight','block':'Block Week','lbs_1':'LBS Week 1 (Jun 15–19)','lbs_2':'LBS Week 2 (Jun 22–26)'
+};
+
+// ── Course data (updated 3/16/26 schedule) ─────────────────────
+const COURSES = [
+  // ── EMBA-NY FRIDAY – MENU A ──
+  {code:"FINCB7306",name:"Capital Markets & Investments",professors:"Faris Saah",credits:3.0,division:"Finance",degree:"EMBA",centers:"",local_pdf:"syllabi/FINCB7306_Faris_Saah.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9775",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Friday Electives",menu:"A",start_date:"May 08, 2026",end_date:"August 14, 2026",notes:"No class May 15 — makeup Aug 14",no_class:["May 15"],makeup:[{d:"Aug 14"}]},
+     {section:"2",part_of_term:"EMBA - NY Saturday Electives",menu:"D",start_date:"May 09, 2026",end_date:"August 15, 2026",notes:"No class May 16 — makeup Aug 15",no_class:["May 16"],makeup:[{d:"Aug 15"}]}]},
+  {code:"MGMTB7518",name:"Foundations of Entrepreneurship",professors:"Geraldine Wu",credits:3.0,division:"Management",degree:"EMBA",centers:"Eugene Lang Entrepreneurship Center",local_pdf:"syllabi/MGMTB7518_Geraldine_Wu.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8896",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Friday Electives",menu:"A",start_date:"May 08, 2026",end_date:"August 14, 2026",notes:"No class Jun 12 — makeup Aug 14",no_class:["Jun 12"],makeup:[{d:"Aug 14"}]}]},
+  // ── EMBA-NY FRIDAY – MENU B ──
+  {code:"ACCTB7009",name:"Financial Statement Analysis and Valuation",professors:"Benjamin Segal",credits:3.0,division:"Accounting",degree:"EMBA",centers:"",local_pdf:"syllabi/ACCTB7009_Benjamin_Segal.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9031",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Friday Electives",menu:"B",start_date:"May 08, 2026",end_date:"August 14, 2026",notes:"No class May 8 — makeup Aug 14",no_class:["May 8"],makeup:[{d:"Aug 14"}]}]},
+  {code:"FINCB7343",name:"Private Equity Finance",professors:"Aamir Rehman",credits:3.0,division:"Finance",degree:"EMBA",centers:"Private Equity Program",local_pdf:"syllabi/FINCB7343_Aamir_Rehman.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9815",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Friday Electives",menu:"B",start_date:"May 08, 2026",end_date:"August 14, 2026",notes:"Prereq: Capital Markets & Investments"},
+     {section:"2",part_of_term:"EMBA - NY Saturday Electives",menu:"C",start_date:"May 09, 2026",end_date:"August 15, 2026",notes:"Prereq: Capital Markets & Investments"}]},
+  {code:"MRKTB7647",name:"Harnessing Consulting Skills for Business Impact",professors:"Jonathan Gordon",credits:1.5,division:"Marketing",degree:"EMBA",centers:"",local_pdf:"syllabi/MRKTB7647_Jonathan_Gordon.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9825",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Friday Electives",menu:"B_aterm",start_date:"May 08, 2026",end_date:"June 12, 2026",notes:"A-Term only — Sessions B-1 through B-6"}]},
+  {code:"MGMTB7538",name:"The Leader's Voice: Communication Skills for Leading Organizations",professors:"Jeffrey Golde",credits:1.5,division:"Management",degree:"EMBA",centers:"",local_pdf:"syllabi/MGMTB7538_Jeffrey_Golde.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9789",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Friday Electives",menu:"B_bterm",start_date:"June 26, 2026",end_date:"August 07, 2026",notes:"B-Term only — Sessions B-7 through B-12"}]},
+  // ── EMBA-NY SATURDAY – MENU C ──
+  {code:"MRKTB7609",name:"Generative AI for Business",professors:"Malek Ben Sliman",credits:1.5,division:"Marketing",degree:"EMBA",centers:"",local_pdf:"syllabi/MRKTB7609_Malek_Ben_Sliman.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8924",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Saturday Electives",menu:"C_aterm",start_date:"May 09, 2026",end_date:"June 13, 2026",notes:"A-Term only — Sessions C-1 through C-6"}]},
+  {code:"MGMTB7586",name:"Entrepreneurial Strategy",professors:"Jorge Guzman",credits:1.5,division:"Management",degree:"EMBA",centers:"Eugene Lang Entrepreneurship Center",local_pdf:"",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/B7586",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Saturday Electives",menu:"C_bterm",start_date:"June 27, 2026",end_date:"August 08, 2026",notes:"B-Term only — Sessions C-7 through C-12"}]},
+  {code:"MGMTB7583",name:"Executive Ethics",professors:"Elizabeth (Edy) Moulton-Tetlock",credits:3.0,division:"Management",degree:"EMBA",centers:"",local_pdf:"",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9794",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Saturday Electives",menu:"C",start_date:"May 09, 2026",end_date:"August 15, 2026"}]},
+  // ── EMBA-NY SATURDAY – MENU D ──
+  {code:"MGMTB7518",name:"Foundations of Entrepreneurship",professors:"Steven Winshel",credits:3.0,division:"Management",degree:"EMBA",centers:"Eugene Lang Entrepreneurship Center",local_pdf:"syllabi/MGMTB7518_Steven_Winshel.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8896",
+   sections:[
+     {section:"2",part_of_term:"EMBA - NY Saturday Electives",menu:"D",start_date:"May 09, 2026",end_date:"August 15, 2026"}]},
+  {code:"MGMTB7508",name:"Corporate Growth & Development",professors:"Kathryn Harrigan",credits:3.0,division:"Management",degree:"EMBA",centers:"",local_pdf:"syllabi/MGMTB7508_Kathryn_Harrigan.docx",is_docx:true,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9799",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Saturday Electives",menu:"D",start_date:"May 09, 2026",end_date:"August 15, 2026"}]},
+  // ── EMBA-NY SATURDAY – MENU E ──
+  {code:"FINCB7439",name:"Foundations of VC",professors:"Alexander Kimmet",credits:1.5,division:"Finance",degree:"EMBA",centers:"",local_pdf:"",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/6955",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Saturday Electives",menu:"E",start_date:"June 06, 2026",end_date:"August 01, 2026",notes:"No class Jun 20 — makeup Aug 15. Prereq: Capital Markets & Investments",no_class:["Jun 20"],makeup:[{d:"Aug 15"}]}]},
+  {code:"DROMB7154",name:"Python for MBAs",professors:"Sunny Israni",credits:1.5,division:"Decision, Risk and Operations",degree:"EMBA",centers:"",local_pdf:"syllabi/DROMB7154_Sunny_Israni.docx",is_docx:true,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8870",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Saturday Electives",menu:"E",start_date:"June 06, 2026",end_date:"August 01, 2026",notes:"No class Aug 1 — makeup Aug 15",no_class:["Aug 1"],makeup:[{d:"Aug 15"}]}]},
+  // ── EMBA-NY SATURDAY – MENU F ──
+  {code:"MGMTB7538",name:"The Leader's Voice: Communication Skills for Leading Organizations",professors:"Rachel Rubenstein",credits:1.5,division:"Management",degree:"EMBA",centers:"",local_pdf:"syllabi/MGMTB7538_Rachel_Rubenstein.docx",is_docx:true,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9790",
+   sections:[
+     {section:"2",part_of_term:"EMBA - NY Saturday Electives",menu:"F",start_date:"June 06, 2026",end_date:"August 01, 2026"}]},
+  {code:"FINCB7360",name:"Impact Investing",professors:"Bhakti Mirchandani",credits:1.5,division:"Finance",degree:"EMBA",centers:"Tamer Center for Social Enterprise",local_pdf:"syllabi/FINCB7360_Bhakti_Mirchandani.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8928",
+   sections:[
+     {section:"1",part_of_term:"EMBA - NY Saturday Electives",menu:"F",start_date:"June 06, 2026",end_date:"August 01, 2026",notes:"Prereq: Capital Markets & Investments"}]},
+  // ── EMBA WEEKNIGHT ──
+  {code:"FINCB7331",name:"Real Estate Finance",professors:"Christopher Mayer",credits:3.0,division:"Finance",degree:"EMBA",centers:"Paul Milstein Center for Real Estate",local_pdf:"syllabi/FINCB7331_Christopher_Mayer.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8898",
+   sections:[
+     {section:"1",part_of_term:"EMBA - Weeknight Electives",menu:"weeknight",start_date:"May 13, 2026",end_date:"August 12, 2026",notes:"Wednesdays: May 13, 20, 27 · Jun 3, 10, 17 · Jul 8, 15, 22, 29 · Aug 5, 12"}]},
+  // ── EMBA GLOBAL BLOCK WEEKS ──
+  {code:"FINCB7372",name:"Seminar in Value Investing",professors:"Paul Johnson",credits:3.0,division:"Finance",degree:"EMBA",centers:"Heilbrunn Center for Graham & Dodd Investing",local_pdf:"syllabi/FINCB7372_Paul_Johnson.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9105",
+   sections:[{section:"100",part_of_term:"EMBA Global Block Week",menu:"block",start_date:"May 10, 2026",end_date:"May 14, 2026",notes:"Sun–Thu, Manhattanville campus. Prereq: Capital Markets & Investments"}]},
+  {code:"MRKTB7676",name:"Leadership Intelligence in the AI Era",professors:"Oded Netzer, Paul Magnone, Christopher Frank",credits:3.0,division:"Marketing",degree:"EMBA",centers:"",local_pdf:"syllabi/MRKTB7676_Oded_Netzer__Paul_Magnone__Chr.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9792",
+   sections:[{section:"100",part_of_term:"EMBA Global Block Week",menu:"block",start_date:"June 14, 2026",end_date:"June 18, 2026",notes:"Sun–Thu, Manhattanville campus"}]},
+  {code:"BUSIB7756",name:"International Seminar: Shanghai",professors:"Shang-Jin Wei",credits:3.0,division:"Business",degree:"EMBA",centers:"",local_pdf:"",is_docx:false,syllabus_link:"",
+   sections:[{section:"100",part_of_term:"EMBA Global Block Week",menu:"block",start_date:"June 30, 2026",end_date:"July 04, 2026",notes:"Tue–Sat, Shanghai"}]},
+  {code:"DROMB7103",name:"Business Analytics II: Foundations of AI",professors:"Daniel Guetta",credits:1.5,division:"Decision, Risk and Operations",degree:"EMBA",centers:"",local_pdf:"syllabi/DROMB7103_Daniel_Guetta.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9278",
+   sections:[{section:"100",part_of_term:"EMBA Global Block Week",menu:"block",start_date:"August 09, 2026",end_date:"August 11, 2026",notes:"Sun–Tue, Manhattanville campus"}]},
+  {code:"DROMB7117",name:"Business Analytics III: Modern AI, Deep Learning, and Generative AI",professors:"Daniel Guetta",credits:1.5,division:"Decision, Risk and Operations",degree:"EMBA",centers:"",local_pdf:"syllabi/DROMB7117_Daniel_Guetta.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9271",
+   sections:[{section:"100",part_of_term:"EMBA Global Block Week",menu:"block",start_date:"August 11, 2026",end_date:"August 13, 2026",notes:"Tue–Thu, Manhattanville campus. Prereq: Business Analytics II (DROMB7103)"}]},
+  {code:"MGMTB7514",name:"Corporate Innovator (formerly Napoleon's Glance)",professors:"William Duggan",credits:3.0,division:"Management",degree:"EMBA",centers:"",local_pdf:"syllabi/MGMTB7514_William_Duggan.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9822",
+   sections:[{section:"100",part_of_term:"EMBA Global Block Week",menu:"block",start_date:"August 17, 2026",end_date:"August 21, 2026",notes:"Mon–Fri, Manhattanville campus"}]},
+  // ── LBS EXCHANGE ──
+  {code:"BUECB5965",name:"Emerging Markets",professors:"LBS Faculty",credits:3.0,division:"Economics",degree:"EMBA",centers:"LBS Exchange",local_pdf:"",is_docx:false,syllabus_link:"",
+   sections:[{section:"300",part_of_term:"LBS Exchange",menu:"lbs_1",start_date:"June 15, 2026",end_date:"June 19, 2026",notes:"London Business School, Mon–Fri. 10 seats available. For 27BAs & 27EMs programs only."}]},
+  {code:"MGMTB5812",name:"Systematic Inventive Thinking",professors:"LBS Faculty",credits:3.0,division:"Management",degree:"EMBA",centers:"LBS Exchange",local_pdf:"",is_docx:false,syllabus_link:"",
+   sections:[{section:"300",part_of_term:"LBS Exchange",menu:"lbs_1",start_date:"June 15, 2026",end_date:"June 19, 2026",notes:"London Business School, Mon–Fri. 6 seats available. For 27BAs & 27EMs programs only."}]},
+  {code:"BUECB5913",name:"European Financial Markets",professors:"LBS Faculty",credits:3.0,division:"Economics",degree:"EMBA",centers:"LBS Exchange",local_pdf:"",is_docx:false,syllabus_link:"",
+   sections:[{section:"300",part_of_term:"LBS Exchange",menu:"lbs_2",start_date:"June 22, 2026",end_date:"June 26, 2026",notes:"London Business School, Mon–Fri. 5 seats available. ⚠ Conflicts with Menus A & B on Fri Jun 26. For 27BAs & 27EMs programs only."}]},
+  {code:"MGMTB5935",name:"Leading Teams and Organisations",professors:"LBS Faculty",credits:3.0,division:"Management",degree:"EMBA",centers:"LBS Exchange",local_pdf:"",is_docx:false,syllabus_link:"",
+   sections:[{section:"300",part_of_term:"LBS Exchange",menu:"lbs_2",start_date:"June 22, 2026",end_date:"June 26, 2026",notes:"London Business School, Mon–Fri. 6 seats available. ⚠ Conflicts with Menus A & B on Fri Jun 26. For 27BAs & 27EMs programs only."}]},
+  {code:"MGMTB5941",name:"Family Business: A Guide for Owners, Managers and Advisors",professors:"LBS Faculty",credits:3.0,division:"Management",degree:"EMBA",centers:"LBS Exchange",local_pdf:"",is_docx:false,syllabus_link:"",
+   sections:[{section:"300",part_of_term:"LBS Exchange",menu:"lbs_2",start_date:"June 22, 2026",end_date:"June 26, 2026",notes:"London Business School, Mon–Fri. 3 seats available. ⚠ Conflicts with Menus A & B on Fri Jun 26. For 27BAs & 27EMs programs only."}]},
+  // ── MBA – A TERM ──
+  {code:"FINCB8307",name:"Corporate Financial Management",professors:"John Moon",credits:3.0,division:"Finance",degree:"MBA",centers:"",local_pdf:"syllabi/FINCB8307_John_Moon.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9774",
+   sections:[{section:"1",part_of_term:"MBA - A Term",start_date:"May 25, 2026",end_date:"July 02, 2026",notes:"TR 2:20–5:35 PM"}]},
+  {code:"MGMTB8508",name:"Corporate Growth & Development",professors:"Kathryn Harrigan",credits:3.0,division:"Management",degree:"MBA",centers:"",local_pdf:"syllabi/MGMTB8508_Kathryn_Harrigan.docx",is_docx:true,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9821",
+   sections:[{section:"1",part_of_term:"MBA - A Term",start_date:"May 25, 2026",end_date:"July 02, 2026",notes:"TR 9:00 AM–12:15 PM"}]},
+  {code:"ACCTB8007",name:"Financial Planning & Analysis",professors:"Igor Vaysman",credits:1.5,division:"Accounting",degree:"MBA",centers:"",local_pdf:"syllabi/ACCTB8007_Igor_Vaysman.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9758",
+   sections:[{section:"1",part_of_term:"MBA - A Term",start_date:"May 25, 2026",end_date:"July 02, 2026",notes:"R 6:00–9:15 PM"}]},
+  {code:"MRKTB8611",name:"Media, Platforms, and Content",professors:"Miklos Sarvary",credits:1.5,division:"Marketing",degree:"MBA",centers:"Media & Technology Program",local_pdf:"syllabi/MRKTB8611_Miklos_Sarvary.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9801",
+   sections:[{section:"1",part_of_term:"MBA - A Term",start_date:"May 25, 2026",end_date:"July 02, 2026",notes:"TR 2:20–3:50 PM"}]},
+  {code:"MGMTB8531",name:"Power & Influence",professors:"Eric Abrahamson",credits:3.0,division:"Management",degree:"MBA",centers:"",local_pdf:"syllabi/MGMTB8531_Eric_Abrahamson.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9365",
+   sections:[{section:"1",part_of_term:"MBA - A Term",start_date:"May 25, 2026",end_date:"July 02, 2026",notes:"TR 6:00–9:15 PM"}]},
+  {code:"DROMB8154",name:"Python for MBAs",professors:"Sunny Israni",credits:1.5,division:"Decision, Risk and Operations",degree:"MBA",centers:"Media & Technology Program",local_pdf:"syllabi/DROMB8154_Sunny_Israni.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9345",
+   sections:[{section:"1",part_of_term:"MBA - A Term",start_date:"May 25, 2026",end_date:"July 02, 2026",notes:"W 6:00–9:15 PM"}]},
+  // ── MBA – BLOCK WEEK MAY 18–22 ──
+  {code:"MRKTB8619",name:"Behavioral Economics & Decision Making",professors:"Elizabeth Friedman",credits:3.0,division:"Marketing",degree:"MBA",centers:"",local_pdf:"syllabi/MRKTB8619_Elizabeth_Friedman.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9793",
+   sections:[{section:"1",part_of_term:"MBA - Block Week May 18–22",start_date:"May 18, 2026",end_date:"May 22, 2026"}]},
+  {code:"BUECB8216",name:"Economics of Strategic Behavior",professors:"Wouter Dessein",credits:3.0,division:"Economics",degree:"MBA",centers:"",local_pdf:"syllabi/BUECB8216_Wouter_Dessein.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9802",
+   sections:[{section:"1",part_of_term:"MBA - Block Week May 18–22",start_date:"May 18, 2026",end_date:"May 22, 2026"}]},
+  {code:"FINCB8325",name:"Mergers & Acquisitions",professors:"Donna Hitscherich",credits:3.0,division:"Finance",degree:"MBA",centers:"Private Equity Program",local_pdf:"syllabi/FINCB8325_Donna_Hitscherich.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9405",
+   sections:[{section:"1",part_of_term:"MBA - Block Week May 18–22",start_date:"May 18, 2026",end_date:"May 22, 2026"}]},
+  {code:"DROMB8823",name:"The U.S. Healthcare System: Structure and Strategies",professors:"Carri Chan",credits:1.5,division:"Decision, Risk and Operations",degree:"MBA",centers:"Healthcare & Pharmaceutical Management Program",local_pdf:"syllabi/DROMB8823_Carri_Chan.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9808",
+   sections:[{section:"1",part_of_term:"MBA - Block Week May 18–22",start_date:"May 18, 2026",end_date:"May 22, 2026"}]},
+  {code:"MGMTB8520",name:"Success, Satisfaction & Sustainability",professors:"Daisy Dowling, Ashli Carter",credits:3.0,division:"Management",degree:"MBA",centers:"",local_pdf:"",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9811",
+   sections:[{section:"1",part_of_term:"MBA - Block Week May 18–22",start_date:"May 18, 2026",end_date:"May 22, 2026"}]},
+  // ── MBA – BLOCK WEEK JULY 13–17 ──
+  {code:"DROMB8106",name:"Operations Strategy",professors:"Medini Singh",credits:3.0,division:"Decision, Risk and Operations",degree:"MBA",centers:"",local_pdf:"syllabi/DROMB8106_Medini_Singh.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9763",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 1 Jul 13–17",start_date:"July 13, 2026",end_date:"July 17, 2026"}]},
+  {code:"MGMTB8521",name:"Foundations of Family Enterprise",professors:"Gaia Marchisio",credits:3.0,division:"Management",degree:"MBA",centers:"Global Family Enterprise Program",local_pdf:"syllabi/MGMTB8521_Gaia_Marchisio.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9727",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 1 Jul 13–17",start_date:"July 13, 2026",end_date:"July 17, 2026"}]},
+  {code:"MGMTB8575",name:"Fundamentals of Governance",professors:"Bruce Kogut",credits:3.0,division:"Management",degree:"MBA",centers:"",local_pdf:"syllabi/MGMTB8575_Bruce_Kogut.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8916",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 1 Jul 13–17",start_date:"July 13, 2026",end_date:"July 17, 2026"}]},
+  // ── MBA – BLOCK WEEK 2 JULY 19–23 ──
+  {code:"DROMB8131",name:"Sports Analytics",professors:"Mark Broadie",credits:3.0,division:"Decision, Risk and Operations",degree:"MBA",centers:"Media & Technology Program",local_pdf:"syllabi/DROMB8131_Mark_Broadie.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9795",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 2 Jul 19–23",start_date:"July 19, 2026",end_date:"July 23, 2026"}]},
+  // ── MBA – HALF BLOCKS & BLOCK WEEK 3 ──
+  {code:"MGMTB8592",name:"Immersive Teamwork",professors:"Daniel Ames, Dalton Gray",credits:1.5,division:"Management",degree:"MBA",centers:"",local_pdf:"syllabi/MGMTB8592_Daniel_Ames__Dalton_Gray.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9807",
+   sections:[
+     {section:"1",part_of_term:"MBA - Half Block Jul 19–21",start_date:"July 19, 2026",end_date:"July 21, 2026"},
+     {section:"2",part_of_term:"MBA - Half Block Jul 27–29",start_date:"July 27, 2026",end_date:"July 29, 2026"}]},
+  {code:"MRKTB8679",name:"Digital Marketing in the AI Era",professors:"Kinshuk Jerath",credits:3.0,division:"Marketing",degree:"MBA",centers:"Media & Technology Program",local_pdf:"syllabi/MRKTB8679_Kinshuk_Jerath.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9440",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 3 Jul 27–31",start_date:"July 27, 2026",end_date:"July 31, 2026"}]},
+  {code:"BUECB8776",name:"Blockchain, Cryptocurrencies and Digital Tokens Demystified",professors:"R.A. Farrokhnia",credits:3.0,division:"Economics",degree:"MBA",centers:"Media & Technology Program",local_pdf:"syllabi/BUECB8776_R_A__Farrokhnia.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/8877",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 3 Jul 27–31",start_date:"July 27, 2026",end_date:"July 31, 2026"}]},
+  {code:"BUSIB8705",name:"Business and Climate Change",professors:"Gernot Wagner",credits:1.5,division:"Business",degree:"MBA",centers:"Tamer Center for Social Enterprise",local_pdf:"syllabi/BUSIB8705_Gernot_Wagner.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9634",
+   sections:[{section:"1",part_of_term:"MBA - Half Block Jul 29–31",start_date:"July 29, 2026",end_date:"July 31, 2026"}]},
+  // ── MBA – BLOCK WEEK 4 AUG 2–6 ──
+  {code:"MGMTB8541",name:"Leadership Through Fiction",professors:"Bruce Craven",credits:1.5,division:"Management",degree:"MBA",centers:"",local_pdf:"syllabi/MGMTB8541_Bruce_Craven.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9826",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 4 Aug 2–6",start_date:"August 02, 2026",end_date:"August 06, 2026"}]},
+  {code:"MRKTB8636",name:"Product Management",professors:"Ashley Paczolt",credits:3.0,division:"Marketing",degree:"MBA",centers:"Media & Technology Program",local_pdf:"",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9525",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 4 Aug 2–6",start_date:"August 02, 2026",end_date:"August 06, 2026"}]},
+  {code:"MRKTB8667",name:"Foundations of Product Innovation",professors:"Melanie Brucks",credits:3.0,division:"Marketing",degree:"MBA",centers:"",local_pdf:"syllabi/MRKTB8667_Melanie_Brucks.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9438",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 4 Aug 2–6",start_date:"August 02, 2026",end_date:"August 06, 2026"}]},
+  {code:"ACCTB8009",name:"Financial Statement Analysis and Valuation",professors:"Kalash Jain",credits:3.0,division:"Accounting",degree:"MBA",centers:"",local_pdf:"syllabi/ACCTB8009_Kalash_Jain.pdf",is_docx:false,syllabus_link:"https://courses.business.columbia.edu/get-syllabus/9800",
+   sections:[{section:"1",part_of_term:"MBA - Block Week 4 Aug 2–6",start_date:"August 02, 2026",end_date:"August 06, 2026"}]}
+];
+
+// ── App state ──────────────────────────────────────────────────
+let favorites     = JSON.parse(localStorage.getItem('cbs_fav_v2')   || '[]');
+let favoriteOrder = JSON.parse(localStorage.getItem('cbs_ford_v2')  || '[]');
+let scheduleItems = JSON.parse(localStorage.getItem('cbs_sched_v2') || '[]');
+let currentIdx = null, currentSectionIdx = 0, currentTab = 'all';
+
+// ── Filters ────────────────────────────────────────────────────
+function initFilters() {
+  const divs = [...new Set(COURSES.map(c=>c.division).filter(Boolean))].sort();
+  const degs = [...new Set(COURSES.map(c=>c.degree).filter(Boolean))].sort();
+  const divSel = document.getElementById('division-filter');
+  const degSel = document.getElementById('degree-filter');
+  divs.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;divSel.appendChild(o);});
+  degs.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;degSel.appendChild(o);});
+}
+
+function filterCourses() {
+  const q=document.getElementById('search-input').value.toLowerCase();
+  const div=document.getElementById('division-filter').value;
+  const deg=document.getElementById('degree-filter').value;
+  let n=0;
+  document.querySelectorAll('.course-item').forEach(item=>{
+    const c=COURSES[parseInt(item.dataset.idx)];
+    const show=(!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q)||c.professors.toLowerCase().includes(q))
+              &&(!div||c.division===div)&&(!deg||c.degree===deg);
+    item.style.display=show?'':'none';
+    if(show)n++;
+  });
+  document.getElementById('course-count').textContent=n+' courses';
+}
+
+function renderCourseList() {
+  const list=document.getElementById('course-list');
+  list.innerHTML='';
+  COURSES.forEach((c,idx)=>{
+    const starred=favorites.includes(idx);
+    const multiSec=c.sections.length>1;
+    const menuTags=[...new Set(c.sections.filter(s=>s.menu&&MENU_SCHEDULES[s.menu]).map(s=>MENU_DISPLAY[s.menu]||s.menu))];
+    const div=document.createElement('div');
+    div.className='course-item'+(currentIdx===idx?' active':'');
+    div.dataset.idx=idx;
+    div.innerHTML=`
+      <div class="course-item-info" onclick="selectCourse(${idx})">
+        <div class="course-item-code">${c.code}${multiSec?'<span class="multi-section-badge">'+c.sections.length+' sec</span>':''}</div>
+        <div class="course-item-name" title="${c.name}">${c.name}</div>
+        <div class="course-item-meta">${c.professors} · ${c.credits} cr${menuTags.length?' · '+menuTags.join(' / '):''}</div>
+      </div>
+      <button class="star-btn${starred?' starred':''}" onclick="toggleStar(${idx})">${starred?'★':'☆'}</button>`;
+    list.appendChild(div);
+  });
+  document.getElementById('course-count').textContent=COURSES.length+' courses';
+}
+
+// ── Course detail ──────────────────────────────────────────────
+function selectCourse(idx, si) {
+  currentIdx=idx; currentSectionIdx=si!==undefined?si:0;
+  const c=COURSES[idx]; const sec=c.sections[currentSectionIdx];
+  document.querySelectorAll('.course-item').forEach(el=>el.classList.toggle('active',parseInt(el.dataset.idx)===idx));
+
+  document.getElementById('d-code').textContent=c.code;
+  document.getElementById('d-name').textContent=c.name;
+  document.getElementById('d-prof').textContent=c.professors;
+  document.getElementById('d-credits').textContent=c.credits+' credit'+(c.credits!==1?'s':'');
+
+  const showCenter=c.centers&&!c.centers.startsWith('LBS');
+  document.getElementById('d-center-cell').style.display=showCenter?'':'none';
+  if(showCenter)document.getElementById('d-center').textContent=c.centers;
+
+  const tags=document.getElementById('d-tags'); tags.innerHTML='';
+  const addTag=(t,cls='')=>{const s=document.createElement('span');s.className='tag '+cls;s.textContent=t;tags.appendChild(s);};
+  if(c.division)addTag(c.division,'accent');
+  if(c.degree)addTag(c.degree);
+  if(c.centers)addTag(c.centers,'green');
+
+  // Section picker
+  const picker=document.getElementById('section-picker');
+  const opts=document.getElementById('section-options');
+  if(c.sections.length>1){
+    picker.classList.add('visible'); opts.innerHTML='';
+    c.sections.forEach((s,si2)=>{
+      const mlbl=s.menu?(MENU_DISPLAY[s.menu]||s.menu):'';
+      const btn=document.createElement('button');
+      btn.className='section-opt-btn'+(si2===currentSectionIdx?' active':'');
+      btn.textContent='Sec '+s.section+(mlbl?' — '+mlbl:'');
+      btn.onclick=()=>selectCourse(idx,si2);
+      opts.appendChild(btn);
+    });
+  } else { picker.classList.remove('visible'); }
+
+  document.getElementById('d-term').textContent=sec.part_of_term;
+  document.getElementById('d-dates').textContent=sec.start_date+' – '+sec.end_date;
+  document.getElementById('d-section').textContent='Section '+sec.section;
+
+  const menuCell=document.getElementById('d-menu-cell');
+  if(sec.menu&&MENU_DISPLAY[sec.menu]){
+    document.getElementById('d-menu').textContent=MENU_DISPLAY[sec.menu];
+    menuCell.style.display='';
+  } else { menuCell.style.display='none'; }
+
+  // Class schedule strip
+  const strip=document.getElementById('class-schedule-strip');
+  const sched=sec.menu?MENU_SCHEDULES[sec.menu]:null;
+  if(sched){
+    strip.classList.add('visible');
+    document.getElementById('class-schedule-label').textContent=sched.label+' — '+sched.day;
+    const sl=document.getElementById('class-session-list'); sl.innerHTML='';
+    sched.sessions.forEach(s=>{
+      const chip=document.createElement('span'); chip.className='class-session-chip';
+      chip.textContent=s.d+' '+s.t; sl.appendChild(chip);
+    });
+  } else {
+    // MBA A-Term: parse meeting days/time and list individual sessions
+    const mbaSched=/A Term/i.test(sec.part_of_term)?parseMbaDays(sec.notes):null;
+    if(mbaSched){
+      strip.classList.add('visible');
+      const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const daysStr=mbaSched.days.map(d=>DAY_NAMES[d]).join('/');
+      document.getElementById('class-schedule-label').textContent=daysStr+' '+mbaSched.time;
+      const sl=document.getElementById('class-session-list'); sl.innerHTML='';
+      const MO_SHORT=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      let dd=new Date(sec.start_date),endD=new Date(sec.end_date);
+      while(dd<=endD){
+        if(mbaSched.days.includes(dd.getDay())){
+          const chip=document.createElement('span'); chip.className='class-session-chip';
+          chip.textContent=MO_SHORT[dd.getMonth()]+' '+dd.getDate()+' '+mbaSched.time; sl.appendChild(chip);
+        }
+        dd.setDate(dd.getDate()+1);
+      }
+    } else { strip.classList.remove('visible'); }
+  }
+
+  // Notes
+  const ns=document.getElementById('notes-strip');
+  if(sec.notes){ns.classList.add('visible');document.getElementById('notes-text').textContent=sec.notes;}
+  else{ns.classList.remove('visible');}
+
+  updateDetailStar(idx);
+  loadSyllabus(c);
+  document.getElementById('detail-empty').style.display='none';
+  document.getElementById('detail-content').classList.add('visible');
+  if(currentTab!=='all')switchTab('all');
+  if(window.innerWidth<=768){
+    document.getElementById('sidebar').classList.add('mobile-hidden');
+    document.getElementById('all-tab').classList.add('mobile-visible');
+    document.getElementById('all-tab').scrollTop=0;
+  }
+}
+
+function showSidebar(){
+  document.getElementById('sidebar').classList.remove('mobile-hidden');
+  document.getElementById('all-tab').classList.remove('mobile-visible');
+}
+
+// ── PDF / Syllabus viewer ──────────────────────────────────────
+function showPlaceholder(icon,msg){
+  const ph=document.getElementById('pdf-placeholder');
+  const iframe=document.getElementById('syl-iframe');
+  ph.style.display='flex';
+  ph.innerHTML=`<div class="icon">${icon}</div><span>${msg}</span>`;
+  iframe.onload=null; iframe.onerror=null;
+  iframe.style.display='none'; iframe.src='about:blank';
+}
+
+function getCatalogUrl(code){const m=code.match(/B\d+/);return m?'https://courses.business.columbia.edu/'+m[0]:null;}
+
+function loadSyllabus(c){
+  const link=document.getElementById('open-pdf-link');
+  const catBtn=document.getElementById('catalog-link-btn');
+  const lbl=document.getElementById('pdf-label');
+  const ph=document.getElementById('pdf-placeholder');
+  const iframe=document.getElementById('syl-iframe');
+
+  // Always reset main link visibility and wire up catalog button
+  link.style.display='';
+  const catUrl=getCatalogUrl(c.code);
+  if(catUrl){catBtn.href=catUrl;catBtn.style.display='';}else{catBtn.style.display='none';}
+
+  // Always clear stale handlers before changing src
+  iframe.onload=null; iframe.onerror=null;
+  iframe.style.display='none'; iframe.src='about:blank';
+  ph.style.display='flex';
+
+  // 1. Local PDF — show immediately in native browser iframe (most reliable)
+  if(c.local_pdf&&!c.is_docx){
+    lbl.textContent='📄 Syllabus';
+    link.href=c.local_pdf; link.className='open-pdf-btn'; link.textContent='↗ Open PDF';
+    ph.style.display='none';
+    iframe.style.display='block';
+    iframe.src=c.local_pdf;
+    return;
+  }
+
+  // 2. CBS-hosted syllabus (get-syllabus URL) — requires CBS login, can't embed
+  if(c.syllabus_link&&c.syllabus_link.includes('get-syllabus')){
+    lbl.textContent='📄 Syllabus';
+    link.href=c.syllabus_link; link.className='open-pdf-btn'; link.textContent='↗ Open on CBS';
+    ph.style.display='flex';
+    ph.innerHTML='<div class="icon">🔒</div><span>CBS login required to view.<br>Click <strong>↗ Open on CBS</strong> above.</span>';
+    return;
+  }
+
+  // 3. Word document
+  if(c.is_docx){
+    lbl.textContent='📝 Syllabus (Word Document)';
+    link.href=c.local_pdf; link.className='open-pdf-btn docx'; link.textContent='⬇ Download Syllabus (.docx)';
+    showPlaceholder('📝','Word document — click "Download Syllabus" above.');
+    return;
+  }
+
+  // 4. Catalog-only course — catalog-link-btn already handles navigation; hide redundant main button
+  if(c.syllabus_link){
+    lbl.textContent='📄 Syllabus';
+    link.style.display='none';
+    showPlaceholder('📄','No syllabus on file — view the course catalog for details.');
+    return;
+  }
+
+  // 5. Nothing available
+  lbl.textContent='📄 Syllabus';
+  link.href='#'; link.className='open-pdf-btn no-syl'; link.textContent='No Syllabus Available';
+  showPlaceholder('📄','No syllabus on file for this course.');
+}
+
+// ── Stars ──────────────────────────────────────────────────────
+function toggleStar(idx){
+  if(favorites.includes(idx)){
+    favorites=favorites.filter(i=>i!==idx);
+    favoriteOrder=favoriteOrder.filter(i=>i!==idx);
+  } else { favorites.push(idx); favoriteOrder.push(idx); }
+  saveAndUpdate();
+}
+function toggleStarDetail(){if(currentIdx!==null)toggleStar(currentIdx);}
+function updateDetailStar(idx){
+  const btn=document.getElementById('detail-star');
+  const s=favorites.includes(idx);
+  btn.textContent=s?'★':'☆';
+  btn.className='detail-star-btn'+(s?' starred':'');
+}
+function saveAndUpdate(){
+  localStorage.setItem('cbs_fav_v2',JSON.stringify(favorites));
+  localStorage.setItem('cbs_ford_v2',JSON.stringify(favoriteOrder));
+  renderCourseList();
+  const badge=document.getElementById('schedule-badge');
+  badge.textContent=scheduleItems.length;
+  badge.classList.toggle('hidden',scheduleItems.length===0);
+  if(currentIdx!==null)updateDetailStar(currentIdx);
+  filterCourses();
+  if(currentTab==='schedule')renderScheduleBuilder();
+}
+
+// ── Schedule Builder — Calendar View ──────────────────────────
+const COURSE_COLORS=[
+  {bg:'#dbeafe',border:'#2563eb',text:'#1e40af'},
+  {bg:'#dcfce7',border:'#16a34a',text:'#166534'},
+  {bg:'#fce7f3',border:'#db2777',text:'#9d174d'},
+  {bg:'#ede9fe',border:'#7c3aed',text:'#5b21b6'},
+  {bg:'#ffedd5',border:'#ea580c',text:'#9a3412'},
+  {bg:'#cffafe',border:'#0891b2',text:'#0e7490'},
+  {bg:'#fef9c3',border:'#ca8a04',text:'#854d0e'},
+  {bg:'#fee2e2',border:'#dc2626',text:'#991b1b'},
+  {bg:'#d1fae5',border:'#059669',text:'#065f46'},
+  {bg:'#e0f2fe',border:'#0284c7',text:'#075985'},
+  {bg:'#f5f3ff',border:'#6d28d9',text:'#4c1d95'},
+  {bg:'#fdf4ff',border:'#a21caf',text:'#701a75'},
+];
+
+const MO_={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+function parseSessionDate(dStr){const[m,d]=dStr.split(' ');return new Date(2026,MO_[m],parseInt(d));}
+
+// Parse MBA A-Term meeting days/time from notes like "TR 2:20–5:35 PM" or "W 6:00–9:15 PM"
+function parseMbaDays(notes){
+  if(!notes)return null;
+  const mm=notes.match(/^([MTWRF]+)\s+(.+)/);
+  if(!mm)return null;
+  const MAP={M:1,T:2,W:3,R:4,F:5};
+  const days=[...mm[1]].map(ch=>MAP[ch]).filter(d=>d!==undefined);
+  if(!days.length)return null;
+  return{days,time:mm[2].trim()};
+}
+
+function getSessionDates(item){
+  const sec=COURSES[item.courseIdx].sections[item.sectionIdx];
+  const menu=sec.menu; const out=[];
+  if(menu&&MENU_SCHEDULES[menu]){
+    const noClassArr=sec.no_class||[];
+    const noClassSet=new Set(noClassArr);
+    // Track cancelled times per date so makeup can inherit them
+    const cancelledTimesMap={};
+    MENU_SCHEDULES[menu].sessions.forEach(s=>{
+      if(noClassSet.has(s.d)){
+        if(!cancelledTimesMap[s.d])cancelledTimesMap[s.d]=[];
+        cancelledTimesMap[s.d].push(s.t);
+      } else {
+        out.push({date:parseSessionDate(s.d),time:s.t});
+      }
+    });
+    // Add makeup sessions — each replaces the no_class date at same index
+    (sec.makeup||[]).forEach((mk,i)=>{
+      const origDate=noClassArr[i];
+      const times=origDate&&cancelledTimesMap[origDate]?cancelledTimesMap[origDate]:['TBD'];
+      const mdate=parseSessionDate(mk.d);
+      times.forEach(t=>out.push({date:mdate,time:t,isMakeup:true}));
+    });
+  } else if(menu==='weeknight'){
+    let d=new Date(sec.start_date),end=new Date(sec.end_date);
+    while(d<=end){out.push({date:new Date(d),time:'Evening'});d.setDate(d.getDate()+7);}
+  } else {
+    // MBA A-Term: parse Tue/Thu (or other days) and time from notes field
+    const mbaSched=/A Term/i.test(sec.part_of_term)?parseMbaDays(sec.notes):null;
+    let d=new Date(sec.start_date),end=new Date(sec.end_date);
+    while(d<=end){
+      if(!mbaSched||mbaSched.days.includes(d.getDay())){
+        out.push({date:new Date(d),time:mbaSched?mbaSched.time:'All Day'});
+      }
+      d.setDate(d.getDate()+1);
+    }
+  }
+  return out;
+}
+
+function buildDateMap(){
+  const map={};
+  scheduleItems.forEach(item=>{
+    const c=COURSES[item.courseIdx];
+    const color=COURSE_COLORS[item.colorIdx||0];
+    // Shorten name: first 2 words, max 14 chars
+    const words=c.name.split(' ');
+    let abbr=words[0]; if(words[1]&&(abbr+' '+words[1]).length<=14)abbr+=' '+words[1];
+    getSessionDates(item).forEach(s=>{
+      const k=s.date.getFullYear()+'-'+s.date.getMonth()+'-'+s.date.getDate();
+      if(!map[k])map[k]=[];
+      map[k].push({courseIdx:item.courseIdx,color,abbr,time:s.time,isMakeup:s.isMakeup});
+    });
+  });
+  return map;
+}
+
+function saveSchedule(){localStorage.setItem('cbs_sched_v2',JSON.stringify(scheduleItems));}
+
+function parseSDate(s){return s?new Date(s):null;}
+function datesOverlap(s1,e1,s2,e2){return s1<=e2&&s2<=e1;}
+
+function menusConflict(m1,m2){
+  if(!m1||!m2)return false;
+  if(m1===m2)return true;
+  if(m1==='B'&&(m2==='B_aterm'||m2==='B_bterm'))return true;
+  if(m2==='B'&&(m1==='B_aterm'||m1==='B_bterm'))return true;
+  if(m1==='C'&&(m2==='C_aterm'||m2==='C_bterm'))return true;
+  if(m2==='C'&&(m1==='C_aterm'||m1==='C_bterm'))return true;
+  if(m1==='lbs_2'&&(m2==='A'||m2==='B'||m2==='B_bterm'))return true;
+  if(m2==='lbs_2'&&(m1==='A'||m1==='B'||m1==='B_bterm'))return true;
+  return false;
+}
+
+// Days of week each schedule type meets (used for fallback conflict check)
+function slotDays(pt){
+  if(/Friday/i.test(pt))return['Fri'];
+  if(/Saturday/i.test(pt))return['Sat'];
+  if(/Weeknight/i.test(pt))return['Wed'];
+  if(/A Term/i.test(pt))return['Tue','Thu']; // MBA regular term meets Tue/Thu
+  return['Mon','Tue','Wed','Thu','Fri'];
+}
+
+// Set of EMBA weekly menus that have exact session dates in MENU_SCHEDULES
+const EMBA_WEEKLY=new Set(['A','B','B_aterm','B_bterm','C','C_aterm','C_bterm','D','E','F']);
+
+function coursesConflict(it1,it2){
+  const s1=COURSES[it1.courseIdx].sections[it1.sectionIdx];
+  const s2=COURSES[it2.courseIdx].sections[it2.sectionIdx];
+
+  // Both have menus → use menu-level conflict logic
+  if(s1.menu&&s2.menu)return menusConflict(s1.menu,s2.menu);
+
+  // One side is an EMBA weekly menu (A–F): compare its specific session dates
+  // against the other course's actual meeting days to avoid false positives
+  // (e.g. Menu A spans May–Aug so its date range overlaps every block week)
+  const embaS=EMBA_WEEKLY.has(s1.menu)?s1:EMBA_WEEKLY.has(s2.menu)?s2:null;
+  const otherS=embaS?(embaS===s1?s2:s1):null;
+  if(embaS&&otherS){
+    const sessionDates=MENU_SCHEDULES[embaS.menu].sessions.map(s=>parseSessionDate(s.d));
+    const oStart=parseSDate(otherS.start_date),oEnd=parseSDate(otherS.end_date);
+    const oDays=slotDays(otherS.part_of_term);
+    return sessionDates.some(d=>{
+      if(d<oStart||d>oEnd)return false;
+      const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+      return oDays.includes(dn);
+    });
+  }
+
+  // Fallback: both are block/LBS/weeknight/term — use date range + day-of-week
+  const d1=parseSDate(s1.start_date),e1=parseSDate(s1.end_date);
+  const d2=parseSDate(s2.start_date),e2=parseSDate(s2.end_date);
+  if(!datesOverlap(d1,e1,d2,e2))return false;
+  const ds1=slotDays(s1.part_of_term),ds2=slotDays(s2.part_of_term);
+  return ds1.some(d=>ds2.includes(d));
+}
+
+function getConflicts(){
+  const set=new Set();
+  for(let i=0;i<scheduleItems.length;i++)
+    for(let j=i+1;j<scheduleItems.length;j++)
+      if(coursesConflict(scheduleItems[i],scheduleItems[j])){
+        set.add(scheduleItems[i].courseIdx+'-'+scheduleItems[i].sectionIdx);
+        set.add(scheduleItems[j].courseIdx+'-'+scheduleItems[j].sectionIdx);
+      }
+  return set;
+}
+
+function getNextColorIdx(){
+  const used=new Set(scheduleItems.map(it=>it.colorIdx||0));
+  for(let i=0;i<COURSE_COLORS.length;i++)if(!used.has(i))return i;
+  return scheduleItems.length%COURSE_COLORS.length;
+}
+
+// ── Schedule Rendering ─────────────────────────────────────────
+function renderScheduleBuilder(){
+  // Assign colors to any items missing them
+  scheduleItems.forEach((it,i)=>{if(it.colorIdx===undefined){const used=new Set(scheduleItems.slice(0,i).map(x=>x.colorIdx||0));let c=0;while(used.has(c))c++;it.colorIdx=c%COURSE_COLORS.length;}});
+  renderSchedLegend();
+  renderCalendarView();
+  renderPickerList();
+  renderCreditsBar();
+  const badge=document.getElementById('schedule-badge');
+  if(badge){badge.textContent=scheduleItems.length;badge.classList.toggle('hidden',scheduleItems.length===0);}
+}
+
+function renderCreditsBar(){
+  const bar=document.getElementById('sched-credits-bar'); if(!bar)return;
+  if(scheduleItems.length===0){bar.style.display='none';return;}
+  bar.style.display='flex';
+  let total=0,emba=0,mba=0;
+  scheduleItems.forEach(it=>{
+    const c=COURSES[it.courseIdx];
+    total+=c.credits;
+    if(c.degree==='EMBA')emba+=c.credits;
+    else if(c.degree==='MBA')mba+=c.credits;
+  });
+  const fmt=n=>Number.isInteger(n)?n:n.toFixed(1);
+  document.getElementById('cr-count').textContent=scheduleItems.length;
+  document.getElementById('cr-total').textContent=fmt(total);
+  document.getElementById('cr-emba').textContent=fmt(emba);
+  document.getElementById('cr-mba').textContent=fmt(mba);
+}
+
+function renderSchedLegend(){
+  const el=document.getElementById('cal-legend');if(!el)return;
+  el.innerHTML='';
+  if(scheduleItems.length===0){el.innerHTML='<span class="cal-legend-empty">Click courses on the left to add them — they\'ll appear here and on the calendar below.</span>';return;}
+  const conflicts=getConflicts();
+  scheduleItems.forEach(item=>{
+    const c=COURSES[item.courseIdx];
+    const color=COURSE_COLORS[item.colorIdx||0];
+    const isConfl=conflicts.has(item.courseIdx+'-'+item.sectionIdx);
+    const sec=c.sections[item.sectionIdx];
+    const menuLbl=MENU_DISPLAY[sec.menu]||sec.part_of_term.split(' – ')[0].split(',')[0];
+    const div=document.createElement('div');div.className='cal-legend-item';
+    div.style.cssText=`background:${color.bg};border-color:${isConfl?'#de350b':color.border};color:${isConfl?'#de350b':color.text}`;
+    div.innerHTML=`${isConfl?'⚠ ':''}${c.code} <span style="font-weight:400;opacity:0.7;margin-left:2px">${menuLbl}</span><span class="cal-legend-x" onclick="removeFromSchedule(${item.courseIdx})" title="Remove">×</span>`;
+    el.appendChild(div);
+  });
+}
+
+function renderCalendarView(){
+  const el=document.getElementById('cal-months-grid');if(!el)return;
+  el.innerHTML='';
+  const dateMap=buildDateMap();
+  const today=new Date();
+  const MONTHS=[['May 2026',4],['June 2026',5],['July 2026',6],['August 2026',7]];
+  MONTHS.forEach(([title,month])=>{
+    const monthEl=document.createElement('div');monthEl.className='cal-month';
+    // Title bar
+    const hdr=document.createElement('div');hdr.className='cal-month-title';hdr.textContent=title;monthEl.appendChild(hdr);
+    // Day names
+    const dnRow=document.createElement('div');dnRow.className='cal-day-names';
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((n,i)=>{
+      const d=document.createElement('div');d.className='cal-day-name'+(i>=5?' we':'');d.textContent=n;dnRow.appendChild(d);
+    });
+    monthEl.appendChild(dnRow);
+    // Grid
+    const grid=document.createElement('div');grid.className='cal-grid-cells';
+    const firstDow=new Date(2026,month,1).getDay();
+    const lastDate=new Date(2026,month+1,0).getDate();
+    for(let i=0;i<firstDow;i++){const e=document.createElement('div');e.className='cal-cell empty';grid.appendChild(e);}
+    for(let d=1;d<=lastDate;d++){
+      const cellDate=new Date(2026,month,d);
+      const key=2026+'-'+month+'-'+d;
+      const chips=dateMap[key]||[];
+      const isToday=cellDate.toDateString()===today.toDateString();
+      const cell=document.createElement('div');cell.className='cal-cell'+(isToday?' today':'');
+      const dn=document.createElement('div');dn.className='cal-date-num';dn.textContent=d;cell.appendChild(dn);
+      if(chips.length){
+        const chipsEl=document.createElement('div');chipsEl.className='cal-chips';
+        chips.slice(0,4).forEach(s=>{
+          const chip=document.createElement('div');chip.className='cal-chip';
+          chip.style.cssText=`background:${s.color.bg};border-left-color:${s.color.border};color:${s.color.text}`;
+          chip.title=s.abbr+(s.time&&s.time!=='All Day'?' · '+s.time:'')+(s.isMakeup?' (makeup)':'');
+          const isAllDay=(s.time==='All Day'||s.time==='Evening');
+          chip.innerHTML=`<div class="cal-chip-name">${s.abbr}${s.isMakeup?' <span style="font-size:7.5px;opacity:0.8">★mkup</span>':''}</div>${!isAllDay?`<div class="cal-chip-time">${s.time}</div>`:''}`;
+          chip.onclick=()=>{switchTab('all');selectCourse(s.courseIdx);};
+          chipsEl.appendChild(chip);
+        });
+        if(chips.length>4){const m=document.createElement('div');m.className='cal-more';m.textContent=`+${chips.length-4} more`;chipsEl.appendChild(m);}
+        cell.appendChild(chipsEl);
+      }
+      grid.appendChild(cell);
+    }
+    monthEl.appendChild(grid);el.appendChild(monthEl);
+  });
+}
+
+// Course grouping for the picker panel
+function getCourseGroup(c){
+  const m=c.sections[0].menu||'';
+  if(EMBA_WEEKLY.has(m))return'emba_weekly';
+  if(m==='block')return'emba_block';
+  if(m==='weeknight')return'emba_night';
+  if(m==='lbs_1'||m==='lbs_2')return'lbs';
+  if(c.degree==='MBA'){
+    const pt=c.sections[0].part_of_term;
+    return/A Term/i.test(pt)?'mba_term':'mba_block';
+  }
+  return'other';
+}
+const PICKER_GROUPS=[
+  {id:'emba_weekly', label:'📅 EMBA — Menus A–F (Friday & Saturday)'},
+  {id:'emba_block',  label:'📆 EMBA — Global Block Weeks'},
+  {id:'emba_night',  label:'🌙 EMBA — Weeknight'},
+  {id:'lbs',         label:'✈ LBS Exchange'},
+  {id:'mba_term',    label:'📚 MBA — A Term'},
+  {id:'mba_block',   label:'📆 MBA — Block Weeks'},
+];
+
+function renderPickerList(){
+  const el=document.getElementById('picker-items');if(!el)return;
+  const q=(document.getElementById('picker-search')?.value||'').toLowerCase();
+  const inSched=new Set(scheduleItems.map(it=>it.courseIdx));
+  const colorMap={};scheduleItems.forEach(it=>{colorMap[it.courseIdx]=COURSE_COLORS[it.colorIdx||0];});
+  el.innerHTML='';
+
+  function matchesQuery(c){return !q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q)||c.professors.toLowerCase().includes(q);}
+  function appendPickerItem(c,idx){
+    const sched=inSched.has(idx);
+    const color=colorMap[idx];
+    const menuMeta=[...new Set(c.sections.map(s=>MENU_DISPLAY[s.menu]||s.part_of_term.replace('EMBA - NY ','').replace('EMBA - ','').replace('MBA - ',' ')))].join(' / ');
+    const div=document.createElement('div');div.className='picker-item'+(sched?' in-sched':'');
+    div.onclick=()=>handlePickerClick(idx);
+    div.innerHTML=`
+      <div class="picker-check">${sched?'✓':''}</div>
+      ${sched&&color?`<div class="picker-dot" style="background:${color.border}"></div>`:''}
+      <div class="picker-info">
+        <div class="picker-code">${c.code}</div>
+        <div class="picker-name" title="${c.name}">${c.name}</div>
+        <div class="picker-meta">${c.professors} · ${c.credits}cr · ${menuMeta}</div>
+      </div>`;
+    el.appendChild(div);
+  }
+  function appendGroupHdr(label){const hdr=document.createElement('div');hdr.className='picker-group-hdr';hdr.textContent=label;el.appendChild(hdr);}
+
+  // Starred group first
+  const starredItems=COURSES.map((c,idx)=>({c,idx})).filter(({c,idx})=>favorites.includes(idx)&&matchesQuery(c));
+  let anyShown=starredItems.length>0;
+  if(anyShown){appendGroupHdr('⭐ Starred');starredItems.forEach(({c,idx})=>appendPickerItem(c,idx));}
+
+  // Normal groups — skip courses already shown in starred
+  const starredSet=new Set(favorites);
+  const grouped={};
+  COURSES.forEach((c,idx)=>{
+    if(!matchesQuery(c)||starredSet.has(idx))return;
+    const grp=getCourseGroup(c);
+    if(!grouped[grp])grouped[grp]=[];
+    grouped[grp].push({c,idx});
+  });
+  PICKER_GROUPS.forEach(({id,label})=>{
+    const items=grouped[id];if(!items||items.length===0)return;
+    anyShown=true;
+    appendGroupHdr(label);
+    items.forEach(({c,idx})=>appendPickerItem(c,idx));
+  });
+
+  if(!anyShown){const msg=document.createElement('div');msg.style.cssText='padding:20px;text-align:center;color:var(--text-muted);font-size:12px';msg.textContent='No courses match your search.';el.appendChild(msg);}
+}
+
+function filterPicker(){renderPickerList();}
+
+function handlePickerClick(courseIdx){
+  if(scheduleItems.find(it=>it.courseIdx===courseIdx)){removeFromSchedule(courseIdx);return;}
+  const c=COURSES[courseIdx];
+  if(c.sections.length===1){attemptAdd(courseIdx,0);}
+  else{showSectionPickerModal(courseIdx);}
+}
+
+function attemptAdd(courseIdx,sectionIdx){
+  const newItem={courseIdx,sectionIdx};
+  const conflicting=scheduleItems.filter(ex=>coursesConflict(ex,newItem));
+  if(conflicting.length>0){showConflictModal(courseIdx,sectionIdx,conflicting);}
+  else{confirmAdd(courseIdx,sectionIdx);}
+}
+
+function confirmAdd(courseIdx,sectionIdx){
+  const colorIdx=getNextColorIdx();
+  scheduleItems.push({courseIdx,sectionIdx,colorIdx});
+  saveSchedule();renderScheduleBuilder();
+}
+
+function showSectionPickerModal(courseIdx){
+  const c=COURSES[courseIdx];
+  const overlay=document.createElement('div');overlay.className='sec-modal-overlay';
+  overlay.innerHTML=`<div class="sec-modal">
+    <h3>${c.name}</h3><p>Multiple sections available — choose one to add:</p>
+    <div class="sec-modal-opts">
+      ${c.sections.map((s,i)=>`<button class="sec-modal-opt" data-si="${i}">Section ${s.section}${s.menu?' — '+(MENU_DISPLAY[s.menu]||s.menu):''}<br><span style="font-size:10px;font-weight:400;color:var(--text-muted)">${s.start_date}${s.end_date&&s.end_date!==s.start_date?' – '+s.end_date:''}</span></button>`).join('')}
+    </div><button class="sec-modal-cancel">Cancel</button></div>`;
+  overlay.querySelectorAll('.sec-modal-opt').forEach(btn=>{btn.onclick=()=>{overlay.remove();attemptAdd(courseIdx,parseInt(btn.dataset.si));};});
+  overlay.querySelector('.sec-modal-cancel').onclick=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};
+  document.body.appendChild(overlay);
+}
+
+function showConflictModal(courseIdx,sectionIdx,conflicting){
+  const c=COURSES[courseIdx];const sec=c.sections[sectionIdx];
+  const conflictList=conflicting.map(it=>`<strong>${COURSES[it.courseIdx].name}</strong> (${MENU_DISPLAY[COURSES[it.courseIdx].sections[it.sectionIdx].menu]||''})`).join('<br>');
+  const menuLbl=MENU_DISPLAY[sec.menu]||sec.part_of_term;
+  const overlay=document.createElement('div');overlay.className='sec-modal-overlay';
+  overlay.innerHTML=`<div class="sec-modal">
+    <h3 style="color:#de350b">⚠ Scheduling Conflict</h3>
+    <p style="font-size:13px;color:var(--text);margin-bottom:6px"><strong>${c.name}</strong><br><span style="font-size:11px;color:var(--text-muted)">${menuLbl}</span></p>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:6px">conflicts with your already-scheduled:</p>
+    <p style="font-size:13px;color:#de350b;margin-bottom:14px;line-height:1.6">${conflictList}</p>
+    <p style="font-size:11px;color:var(--text-muted)">These courses share the same time slot — you cannot take both. You can still add it to compare, and it will be marked with a conflict warning.</p>
+    <div class="sec-modal-opts" style="margin-top:12px">
+      <button class="sec-modal-opt" id="conf-add" style="border-color:#de350b;color:#de350b">Add anyway — mark as conflict</button>
+    </div>
+    <button class="sec-modal-cancel">Cancel — don't add</button></div>`;
+  overlay.querySelector('#conf-add').onclick=()=>{overlay.remove();confirmAdd(courseIdx,sectionIdx);};
+  overlay.querySelector('.sec-modal-cancel').onclick=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};
+  document.body.appendChild(overlay);
+}
+
+function showToast(msg){
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#172b4d;color:white;padding:10px 18px;border-radius:8px;font-size:13px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,0.25);pointer-events:none;';
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2500);
+}
+
+function removeFromSchedule(courseIdx){
+  scheduleItems=scheduleItems.filter(it=>it.courseIdx!==courseIdx);
+  saveSchedule();renderScheduleBuilder();
+}
+
+function clearSchedule(){
+  if(scheduleItems.length===0)return;
+  if(!confirm('Clear all courses from your schedule?'))return;
+  scheduleItems=[];saveSchedule();renderScheduleBuilder();
+}
+
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.tab-btn').forEach((btn,i)=>btn.classList.toggle('active',(i===0&&tab==='all')||(i===1&&tab==='schedule')));
+  document.getElementById('sidebar').style.display=tab==='all'?'':'none';
+  document.getElementById('all-tab').style.display=tab==='all'?'':'none';
+  document.getElementById('schedule-tab').classList.toggle('visible',tab==='schedule');
+  if(tab==='all'&&window.innerWidth<=768){
+    document.getElementById('sidebar').classList.remove('mobile-hidden');
+    document.getElementById('all-tab').classList.remove('mobile-visible');
+  }
+  if(tab==='schedule'){renderScheduleBuilder();}
+}
+
+// ── Init ───────────────────────────────────────────────────────
+initFilters();
+renderCourseList();
+saveAndUpdate();
+</script>
+</body>
+</html>
